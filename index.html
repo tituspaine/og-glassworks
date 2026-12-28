@@ -87,7 +87,7 @@ strong{color:var(--ink)}
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta name="description" content="Turn mirrors and split beams of colored light on a jeweler’s workbench. Find the path through 24 optical puzzles in four chapters.">
+<meta name="description" content="Route beams through 42 optics puzzles in seven chapters. Align mirrors, split rays, jump through portals and shift hues with color wheels.">
 <link rel="author" href="https://og-glassworks.tituspainework.workers.dev/source/">
 <script src="/install.js" defer></script>
 </head>
@@ -151,12 +151,33 @@ const layouts=[
   "...C.C./......./Bzn.n../...z.na/c..n.../.mm..nA/..B..b.",
   ".AC.A../.m.zsm./B.m..na/A..n.m./..m...b/.n...../...c...",
   ".A.ab../..n..m./cm.zmzB/.....m./A..z.../.n.m.n./..BC.A.",
+  ".a.../...oA/.m.o./.n.../.....",
+  ".a.A./.mo../.m.../.o.n./.....",
+  "..a.../.n..../..mo.B/....../.nom../.b.A..",
+  "....../....m./..m.sB/a..ooA/...mm./..b.B.",
+  "..A..B./.on.m../..so.../..m...A/..m..../....n.a/.....b.",
+  ".ba..../...n.nA/Bz.o.../......./Bmmn.o./Cm...../.c.....",
+  "...../.n.wa/...m./...../.B...",
+  "...../..n.a/Bwnn./...../.....",
+  "....../.nw..C/....../bn..../...nna/....A.",
+  "....a./....../A.z.mb/.nn.../...nw./.A..C.",
+  "......./......./.n...../Cz.w.n./A.m..../..m..mb/.C...a.",
+  "....c../......./Cz..m.C/Bm..n../.....n./..nwm../.ba.B..",
+  "....../.no.m./....../..o..a/.w..../.B....",
+  "...a../....../.o..m./..n.../.m.ow./....B.",
+  "..A..../......./a..mo.b/......./..mno../.m.w.../...C...",
+  "...b.../.m...m./A.n..../...o..a/...w.../..ms.o./.B...B.",
+  ".b..a../Bno..../....s.A/..w..../B.m.mm./..n..o./.......",
+  "..A.c../..m..m./.n.o.na/...m.../....w../B.o.nzB/.A...b.",
 ];
 const names=['First light','Corner shop','The hook','Inversion','Lantern','North star',
  'Two threads','Silk road','Waterline','Rose lane','Triad','Silhouette',
  'Twin flames','Constellation','Cascade','Echo pool','Parallax','Firefly',
- 'Litany','Sun dial','Tapestry','Kaleidoscope','Aurora','Crown glass'];
-const chapters=['Reflection','Spectrum','Division','Radiance'];
+ 'Litany','Sun dial','Tapestry','Kaleidoscope','Aurora','Crown glass',
+ 'Portal','Long jump','Throughline','The gap','Horizon','Lightwell',
+ 'Color wheel','Sea change','Stained glass','Periwinkle','Refrain','Afterglow',
+ 'Duet','Harmonics','In transit','Carousel','The engine','Orrery'];
+const chapters=['Reflection','Spectrum','Division','Radiance','Passages','Chromatics','Alchemy'];
 const colors={a:'#ff608e',b:'#4be8ff',c:'#ffc14f'};
 const $=id=>document.getElementById(id);
 const canvas=$('glass'),c=canvas.getContext('2d');
@@ -186,13 +207,15 @@ function ping(hz=710,factor=1.4,volume=.044){
 }
 function parse(str){
  const rows=str.split('/'),n=rows.length;
- const mirrors=[],sources=[],goals=[],board=[];
+ const mirrors=[],sources=[],goals=[],gates=[],wheels=[],board=[];
  for(let y=0;y<n;y++){
   board[y]=[];
   for(let x=0;x<n;x++){
    const ch=rows[y][x],tile={x,y,ch,color:ch.toLowerCase()};
    board[y][x]=tile;
-   if('mnsz'.includes(ch)){
+   if(ch==='o')gates.push(tile);
+   else if(ch==='w')wheels.push(tile);
+   else if('mnsz'.includes(ch)){
     tile.id=mirrors.length;tile.base=Number('nz'.includes(ch));tile.split='sz'.includes(ch);
     mirrors.push(tile)
    }else if('abc'.includes(ch)){
@@ -202,7 +225,7 @@ function parse(str){
    }
   }
  }
- return {board,n,mirrors,sources,goals}
+ return {board,n,mirrors,sources,goals,gates,wheels}
 }
 const dx=[1,0,-1,0],dy=[0,1,0,-1];
 const orientation=(tile,bits)=>tile.base^((bits>>tile.id)&1);
@@ -220,7 +243,12 @@ function trace(p,bits,display=false){
   const tile=p.board[v]?.[u];
   if(display)beams.push({x,y,d,key,short:!tile});
   if(!tile)continue;
-  if(tile.goal){
+  if(tile.ch==='o'){
+   const other=p.gates[0]===tile?p.gates[1]:p.gates[0];
+   stack.push([other.x,other.y,d,key])
+  }else if(tile.ch==='w'){
+   stack.push([u,v,d,'bca'['abc'.indexOf(key)]])
+  }else if(tile.goal){
    (tile.color===key?lit:wrong).add(tile.id)
   }else if(tile.ch==='.'){
    stack.push([u,v,d,key])
@@ -253,6 +281,9 @@ function nearest(bits){
 function caption(){
  if(success)return 'All rings are lit. The light path is complete.';
  if(tip!==null)return 'Turn the mirror with the gold outline to continue.';
+ if(level>=36)return 'Violet portals preserve direction. Wheels cycle rose → cyan → amber → rose.';
+ if(level>=30)return 'The color wheel shifts each beam one step. Rose → cyan → amber → rose.';
+ if(level>=24)return 'A beam entering one violet portal exits the other in the same direction.';
  if(puzzle.goals.some(t=>t.wrong))return 'A crossed ring has the wrong color. Match the dots beside each light.';
  if(level===0)return 'Tap the glass mirror to guide the beam into the empty ring.';
  if(level<6)return 'Turn mirrors to reach the ring. Par is the fewest possible turns.';
@@ -287,7 +318,7 @@ function openLevel(i,restore=false){
  const session=restore&&progress.active;
  historyMoves=session?.history||[];moves=session?.moves||0;mask=session?.mask||0;hinted=session?.hinted||false;
  tip=null;hover=-1;rotations=[];selection=0;
- $('chapter').textContent=chapters[Math.floor(i/6)]+'  /  '+String(i+1).padStart(2,'0')+' of 24';
+ $('chapter').textContent=chapters[Math.floor(i/6)]+'  /  '+String(i+1).padStart(2,'0')+' of 42';
  $('name').textContent=names[i];$('overlay').hidden=true;
  const tiles=$('tiles');tiles.replaceChildren();
  tiles.style.gridTemplateColumns=tiles.style.gridTemplateRows='repeat('+puzzle.n+',1fr)';
@@ -339,14 +370,14 @@ function popup(type,badge,title,text,actions){
  (choices.querySelector('.active')||choices.firstChild).focus({preventScroll:true})
 }
 function choose(){
- popup('list','Your collection','Puzzles',Object.keys(progress.best).length+' of 24 complete. A gold diamond marks a solved puzzle.',
+ popup('list','Your collection','Puzzles',Object.keys(progress.best).length+' of 42 complete. A gold diamond marks a solved puzzle.',
  names.map((name,i)=>[i+1,()=>openLevel(i),(i===level?'active ':'')+(progress.best[i]?'done':''),name+(progress.best[i]?', best '+progress.best[i]+' turns':'')]))
 }
 function pause(){
  if(success)return;
  if(mode!=='game'){close();return}
  popup('pause','Workbench paused','How to play',
- 'Tap a mirror to turn it. Match the colors or count the dots beside each light. A diamond splitter reflects the beam and also lets it through.\n\nArrow keys select a mirror. Space turns it. U undoes, H hints, R restarts and P pauses.',
+ 'Tap a mirror to turn it. Match the colors or count the dots beside each light. A diamond splitter reflects the beam and also lets it through. Violet portals keep direction. Wheels change light from one dot to two, then three, then one.\n\nArrow keys select a mirror. Space turns it. U undoes, H hints, R restarts and P pauses.',
  [['Choose puzzle',choose,'next'],['Restart puzzle',()=>openLevel(level)]])
 }
 function cleared(){
@@ -355,7 +386,7 @@ function cleared(){
  const personal=progress.best[level];
  popup('solved',hinted?'Guided solve':moves===distance(nearest(0))?'Perfect path':'Puzzle complete',
  final?'Collection complete':'Light restored',
- (final?'All 24 puzzles are illuminated.\n':'')+names[level]+'  ·  '+moves+(moves===1?' turn':' turns')+'  ·  Best '+personal,
+ (final?'All 42 puzzles are illuminated.\n':'')+names[level]+'  ·  '+moves+(moves===1?' turn':' turns')+'  ·  Best '+personal,
  [final?['Explore puzzles',choose,'next']:['Next  ·  '+names[next],()=>openLevel(next),'next'],['Play again',()=>openLevel(level)]])
 }
 const center=n=>pad+side*(n+.5);
@@ -510,6 +541,27 @@ function draw(now){
   }
  }
  c.restore();
+ for(const tile of puzzle.gates){
+  c.save();c.translate(center(tile.x),center(tile.y));c.scale(side/100,side/100);
+  glow(0,0,47,'#9961ffc9');dot(0,0,31,'#34195d');dot(0,0,30,'#eedacf',2.8);
+  c.rotate(anim*.82);
+  for(let i=0;i<3;i++){
+   c.rotate(TAU/3);
+   c.strokeStyle='#ce9bff';c.lineWidth=5;c.beginPath();c.arc(0,0,21,.14,1.86);c.stroke();
+   dot(0,21,3,'#f2cdff')
+  }
+  dot(0,0,11,'#130924');c.restore()
+ }
+ for(const tile of puzzle.wheels){
+  c.save();c.translate(center(tile.x),center(tile.y));c.scale(side/100,side/100);
+  dot(0,0,34,'#082129');dot(0,0,34,'#ffe2a1',2.3);
+  for(const col of Object.values(colors)){
+   c.beginPath();c.arc(0,0,22,-2.1,-.35);c.strokeStyle=col;c.lineWidth=14;c.stroke();
+   facet(col,13,-8,30,-14,24,1);
+   c.rotate(TAU/3)
+  }
+  dot(0,0,9,'#fff3d0');dot(0,0,5,'#846039');c.restore()
+ }
  for(const t of puzzle.mirrors)mirror(t,now);
  for(const t of puzzle.sources)terminal(t);
  for(const t of puzzle.goals)terminal(t);

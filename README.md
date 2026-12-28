@@ -2,7 +2,7 @@
 
 [Play in a browser](https://og-glassworks.tituspainework.workers.dev/) · [OG Games](https://oggames.orendrix.com/#game/glassworks)
 
-Turn mirrors and split beams of colored light on a jeweler’s workbench. Find the path through 24 optical puzzles in four chapters.
+Route beams through 42 optics puzzles in seven chapters. Align mirrors, split rays, jump through portals and shift hues with color wheels.
 
 ## How to play
 
