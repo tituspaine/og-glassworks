@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#082224">
+<title>Glassworks · OG Games</title>
+<style>
+:root{color-scheme:dark;--brass:#f4d695;--ink:#faf4dd;--muted:#aeccc9;--rule:#acdcca33;--button:#123c3cd4;--board:min(92vw,54vh,570px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p{margin:0}
+body{font:15px/1.5 system-ui,sans-serif;background:radial-gradient(ellipse at 80% 10%,#17515380,transparent 64%),radial-gradient(ellipse at 10% 85%,#1646347d,transparent 42%),#051719;color:var(--ink);min-height:100vh;min-height:100dvh;overflow-x:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(128deg,transparent 0 42px,#c2c79208 42px 43px,transparent 43px 83px),repeating-linear-gradient(52deg,transparent 0 42px,#c2c79208 42px 43px,transparent 43px 83px)}
+button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--rule);background:var(--button);border-radius:12px;color:inherit;min-height:44px;font:inherit;font-weight:600;cursor:pointer;gap:8px;touch-action:manipulation}
+button:focus-visible{outline:2px solid #fee6b6;outline-offset:3px}
+button:disabled{cursor:default;opacity:.42}
+button:active:not(:disabled){transform:scale(.97)}
+button:hover:not(:disabled){border-color:#d4d49d}
+svg{height:20px;width:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body>main{position:relative;display:grid;margin:auto;min-height:100vh;min-height:100dvh;justify-content:center;align-content:center;gap:clamp(12px,2.7vh,32px);padding:max(18px,env(safe-area-inset-top)) 0 max(20px,env(safe-area-inset-bottom));width:min(92%,570px)}
+header{display:flex;align-items:center;gap:9px}
+h1{font:normal clamp(27px,6vw,40px)/1 Georgia,serif;letter-spacing:-.055em;margin-right:auto}
+header>svg,.logo{color:var(--brass);width:clamp(30px,6vw,39px);height:auto;stroke-width:1.25}
+.icon{width:44px;border-radius:50%;background:#15393c66}
+#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
+#lab{display:flex;flex-direction:column;gap:clamp(6px,1.4vh,16px)}
+.kicker,.count{font:700 11px/1.35 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
+.kicker{display:flex;gap:10px;align-items:center}
+.kicker:after{content:"";height:1px;background:linear-gradient(90deg,#d6bc7f77,#d6bc7f00);flex:1}
+#titlebar,#stat{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h2{font:normal clamp(31px,7vw,44px)/1.1 Georgia,serif;letter-spacing:-.04em}
+p{color:var(--muted);font-size:15px;text-wrap:pretty}
+#caption{min-height:3em}
+#list{padding-inline:11px;font-size:13px}
+#bench{display:grid;width:var(--board);aspect-ratio:1;place-self:center;position:relative;border-radius:6%;box-shadow:0 18px 50px #0006}
+canvas,#tiles{position:absolute;inset:0;width:100%;height:100%}
+#tiles{display:grid;padding:3.35%}
+.tile{position:relative;min-height:0;min-width:0;outline:0;border:none;background:none}
+.tile:focus-visible{outline:2px dashed #eddb9f;outline-offset:-2px}
+#controls{display:grid;gap:12px}
+#stat{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+strong{color:var(--ink)}
+#stat span:last-child{color:var(--brass)}
+#tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+#tools button{font-size:14px;min-height:48px}
+#hint,.next{background:linear-gradient(#ffe5ae,#d7ae64);border-color:#ffe7a8;color:#262311;box-shadow:inset 0 -2px #714d3526,0 6px 21px #020f1533}
+#overlay{position:fixed;inset:0;z-index:2;background:#001314ba;display:flex;align-items:safe center;justify-content:center;overflow:auto;backdrop-filter:blur(6px);padding:16px}
+#panel{margin:auto;width:min(100%,440px);padding:clamp(19px,4vw,32px);background:linear-gradient(135deg,#15413f,#0a2226);border:1px solid #bdac796b;border-radius:24px;box-shadow:0 20px 55px #00171966;display:grid;gap:16px;text-align:center}
+#panel h2{font-size:35px}
+#choices{display:grid;gap:10px}
+#choices button{width:100%;min-height:48px}
+#choices.levels{grid-template-columns:repeat(6,1fr);gap:7px}
+#choices.levels button{font-size:14px;padding:0;min-height:40px;position:relative}
+#choices button.done{color:var(--brass);background:#41574580}
+.done:after{content:"◆";position:absolute;bottom:0;font-size:7px;color:#f6d193}
+#choices button.active{border-color:#ffe691;box-shadow:inset 0 0 0 1px var(--brass)}
+#close{border-color:transparent;background:none;color:var(--muted)}
+#panel p{white-space:pre-line;text-wrap:balance}
+@media(min-width:850px) and (min-aspect-ratio:6/5),(min-aspect-ratio:13/10) and (max-height:580px){
+ :root{--board:min(52vw,88vh,660px)}
+ body>main{grid-template-columns:min(35vw,345px) var(--board);column-gap:min(6vw,100px);width:100%;row-gap:clamp(16px,5vh,62px);padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+ header,#lab,#controls{grid-column:1;align-self:center}
+ header{align-self:end}#controls{align-self:start}
+ #bench{grid-column:2;grid-row:1/4}
+ #lab{gap:15px}
+ h1{font-size:min(3.35vw,42px)}
+ h2{font-size:min(3.9vw,44px)}
+ #list{font-size:0;gap:0}
+ #caption{font-size:16px}
+}
+@media(max-height:660px){
+ body>main{row-gap:10px;padding-block:8px}
+ #lab,#controls{gap:6px}#controls button{min-height:42px}
+ #caption,#stat{font-size:13px}#tools{gap:6px}#tools button{font-size:13px}
+}
+@media(max-height:535px) and (min-aspect-ratio:13/10){
+ h1{font-size:3.7vw}h2{font-size:4.1vw}
+ #tools button{font-size:0;gap:0}#caption{line-height:1.35}
+ header{gap:5px}header>svg{display:none}
+ #lab .kicker{font-size:10px}#stat{font-size:12px;gap:2px}
+}
+@media(max-width:380px){
+ #list{font-size:0;gap:0}#tools button{padding:0;gap:5px}
+}
+</style>
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="description" content="Turn mirrors and split beams of colored light on a jeweler’s workbench. Find the path through 24 optical puzzles in four chapters.">
+<link rel="author" href="https://og-glassworks.tituspainework.workers.dev/source/">
+<script src="/install.js" defer></script>
+</head>
+<body>
+<main>
+ <header>
+  <svg viewBox="0 0 40 42" aria-hidden="true"><path d="M20 1 38 11 38 31 20 41 2 31 2 11Z M2 11 38 11 20 41Z M2 31 20 1 38 31Z M2 31 38 31 M20 1V41"/></svg>
+  <h1>Glassworks</h1>
+  <button id="sound" class="icon" aria-label="Sound effects" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M10 4 5 9H2v6h3l5 5Z"/><path class="off" d="m16 9 6 6m0-6-6 6"/><path class="on" d="M15 8q4 4 0 8m4-11q7 7 0 14"/></svg></button>
+  <button id="pause" class="icon" aria-label="Pause and instructions"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></svg></button>
+ </header>
+ <section id="lab">
+  <div class="kicker" id="chapter"></div>
+  <div id="titlebar"><h2 id="name"></h2><button id="list" aria-label="Choose a puzzle"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Puzzles</button></div>
+  <p id="caption" aria-live="polite"></p>
+ </section>
+ <section id="bench" aria-label="Optical workbench">
+  <canvas id="glass" aria-hidden="true"></canvas>
+  <div id="tiles"></div>
+ </section>
+ <section id="controls">
+  <div id="stat"><span><strong id="lit"></strong> lit</span><span id="moves"></span><span id="par"></span></div>
+  <div id="tools">
+   <button id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11c9 0 9 10 0 10H9"/></svg>Undo</button>
+   <button id="reset" aria-label="Reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.3 6M4 4v6h6"/></svg>Reset</button>
+   <button id="hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M8 16c0-3-3-3-3-8a7 7 0 0 1 14 0c0 5-3 5-3 8zM9 20h6M11 23h2"/></svg>Hint</button>
+  </div>
+ </section>
+</main>
+<div id="overlay" hidden>
+ <div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+  <div class="count" id="badge"></div><h2 id="heading"></h2><p id="summary"></p>
+  <div id="choices"></div><button id="close">Resume</button>
+ </div>
+</div>
+<script>
+'use strict';
+// Grid symbols m,n mark glass mirrors. s,z are splitters. Lowercase light sources pair with uppercase rings.
+const layouts=[
+  "...A./...../...../a..n./.....",
+  "...../A..m./...ma/...../.....",
+  "..A../a..n./...../..mn./.....",
+  "...../..nm./...../.n.ma/..A..",
+  ".A.../.mm../.n.../a.n../.....",
+  "...a../..nn../....n./..mm../....../...A..",
+  "..a../.mm.A/b.n../...../.B...",
+  "..a../...../.nm.A/Bn.m./..b..",
+  ".A.b../..n.../..nn../....../..m.n./.a..B.",
+  "..B.../b..m../..mn../A..n../..nm../..a...",
+  "..A.../C.m.n./.n.m../....../Bnn..c/...ba.",
+  ".CB.../..m.m./.m..mb/A..n../.n..m./.c.a..",
+  "...A./A..sa/...../...../.....",
+  "..A../Am.../...../.ns../..a..",
+  "..a.../A...m./....../....../.nm.zA/......",
+  ".A..../...m../....../.m.z.a/Az.m../.A....",
+  "....../..mn.B/....nB/an..../...ms./.A..b.",
+  "..A.../B..m../.m..na/.n..z./..n.n./.A.b..",
+  "..A..../a.n..m./b....sB/......./B...sn./...nm../...B...",
+  ".a...c./.m.nn../bs....B/......./.n....B/...mmmC/....A..",
+  "...B.C./.n...../.nz.n../c....nB/......./..nnsnA/.B..ba.",
+  "...C.C./......./Bzn.n../...z.na/c..n.../.mm..nA/..B..b.",
+  ".AC.A../.m.zsm./B.m..na/A..n.m./..m...b/.n...../...c...",
+  ".A.ab../..n..m./cm.zmzB/.....m./A..z.../.n.m.n./..BC.A.",
+];
+const names=['First light','Corner shop','The hook','Inversion','Lantern','North star',
+ 'Two threads','Silk road','Waterline','Rose lane','Triad','Silhouette',
+ 'Twin flames','Constellation','Cascade','Echo pool','Parallax','Firefly',
+ 'Litany','Sun dial','Tapestry','Kaleidoscope','Aurora','Crown glass'];
+const chapters=['Reflection','Spectrum','Division','Radiance'];
+const colors={a:'#ff608e',b:'#4be8ff',c:'#ffc14f'};
+const $=id=>document.getElementById(id);
+const canvas=$('glass'),c=canvas.getContext('2d');
+const staticPlate=document.createElement('canvas');
+const TAU=Math.PI*2,brass='#f6cf85';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let level,puzzle,mask,historyMoves,moves,hinted,tip,hover=-1,solutionList,beams,success=false,litCount,rotations,until,selection=0;
+let size,pad,side,ratio,anim=0,mode='game',sound=true,audio,lastFocus;
+let progress={best:{},index:0,sound:true};
+try{
+ const saved=JSON.parse(localStorage.getItem('glassworks-v1'));
+ if(saved&&saved.best&&layouts[saved.index])progress=saved
+}catch{}
+function save(){
+ try{localStorage.setItem('glassworks-v1',JSON.stringify(progress))}catch{}
+}
+function ping(hz=710,factor=1.4,volume=.044){
+ if(!progress.sound)return;
+ try{
+  audio??=new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+  o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(hz*factor,t+.06);
+  g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.0001,t+.24);
+  o.connect(g);g.connect(audio.destination);o.start();o.stop(t+.25)
+ }catch{}
+}
+function parse(str){
+ const rows=str.split('/'),n=rows.length;
+ const mirrors=[],sources=[],goals=[],board=[];
+ for(let y=0;y<n;y++){
+  board[y]=[];
+  for(let x=0;x<n;x++){
+   const ch=rows[y][x],tile={x,y,ch,color:ch.toLowerCase()};
+   board[y][x]=tile;
+   if('mnsz'.includes(ch)){
+    tile.id=mirrors.length;tile.base=Number('nz'.includes(ch));tile.split='sz'.includes(ch);
+    mirrors.push(tile)
+   }else if('abc'.includes(ch)){
+    tile.dir=x===0?0:y===0?1:x===n-1?2:3;sources.push(tile)
+   }else if('ABC'.includes(ch)){
+    tile.goal=true;tile.id=goals.length;goals.push(tile)
+   }
+  }
+ }
+ return {board,n,mirrors,sources,goals}
+}
+const dx=[1,0,-1,0],dy=[0,1,0,-1];
+const orientation=(tile,bits)=>tile.base^((bits>>tile.id)&1);
+// Trace each colour and incoming direction once at each tile, including closed paths.
+function trace(p,bits,display=false){
+ const stack=p.sources.map(t=>[t.x,t.y,t.dir,t.color]);
+ const seen=new Set(),lit=new Set(),wrong=new Set();
+ if(display)beams=[];
+ while(stack.length){
+  const [x,y,d,key]=stack.pop();
+  const edge=(((x*p.n+y)*4+d)*3)+'abc'.indexOf(key);
+  if(seen.has(edge))continue;
+  seen.add(edge);
+  const u=x+dx[d],v=y+dy[d];
+  const tile=p.board[v]?.[u];
+  if(display)beams.push({x,y,d,key,short:!tile});
+  if(!tile)continue;
+  if(tile.goal){
+   (tile.color===key?lit:wrong).add(tile.id)
+  }else if(tile.ch==='.'){
+   stack.push([u,v,d,key])
+  }else if(tile.base!==undefined){
+   stack.push([u,v,d^(orientation(tile,bits)?1:3),key]);
+   if(tile.split)stack.push([u,v,d,key])
+  }
+ }
+ if(display){
+  for(const t of p.goals){
+   t.wrong=wrong.has(t.id);t.lit=lit.has(t.id)&&!t.wrong
+  }
+  litCount=p.goals.filter(t=>t.lit).length
+ }
+ return lit.size===p.goals.length&&wrong.size===0
+}
+function solve(p){
+ const possible=[];
+ for(let bits=0;bits<1<<p.mirrors.length;bits++)if(trace(p,bits))possible.push(bits);
+ return possible
+}
+function distance(m){
+ let n=0;
+ while(m){n++;m&=m-1}
+ return n
+}
+function nearest(bits){
+ return solutionList.reduce((a,b)=>distance(bits^a)<=distance(bits^b)?a:b)
+}
+function caption(){
+ if(success)return 'All rings are lit. The light path is complete.';
+ if(tip!==null)return 'Turn the mirror with the gold outline to continue.';
+ if(puzzle.goals.some(t=>t.wrong))return 'A crossed ring has the wrong color. Match the dots beside each light.';
+ if(level===0)return 'Tap the glass mirror to guide the beam into the empty ring.';
+ if(level<6)return 'Turn mirrors to reach the ring. Par is the fewest possible turns.';
+ if(level<12)return 'Match each ring to its own beam. Different colors can safely cross.';
+ return 'Diamond splitters send light straight and sideways. Light all rings.'
+}
+function update(){
+ const solved=trace(puzzle,mask,true);
+ $('lit').textContent=litCount+' / '+puzzle.goals.length;
+ $('moves').textContent=moves+(moves===1?' turn':' turns');
+ $('par').textContent='Par '+distance(nearest(0));
+ $('undo').disabled=!moves||solved;
+ $('reset').disabled=!moves||solved;
+ $('hint').disabled=solved;
+ for(const t of puzzle.mirrors){
+  const ori=orientation(t,mask);
+  t.button.setAttribute('aria-label',(t.split?'Splitter':'Mirror')+' at row '+(t.y+1)+', column '+(t.x+1)+(ori?', slopes down':', slopes up'))
+ }
+ if(solved&&!success){
+  success=true;until=performance.now()+680;
+  const best=progress.best[level];
+  if(!best||moves<best)progress.best[level]=moves;
+  progress.index=layouts[level+1]?level+1:level;
+  ping(850,2.3,.08)
+ }
+ progress.active=success?null:{history:historyMoves.slice(-400),moves,mask,hinted};
+ $('caption').textContent=caption();save()
+}
+function openLevel(i,restore=false){
+ mode='game';level=i;progress.index=i;success=false;
+ puzzle=parse(layouts[i]);solutionList=solve(puzzle);
+ const session=restore&&progress.active;
+ historyMoves=session?.history||[];moves=session?.moves||0;mask=session?.mask||0;hinted=session?.hinted||false;
+ tip=null;hover=-1;rotations=[];selection=0;
+ $('chapter').textContent=chapters[Math.floor(i/6)]+'  /  '+String(i+1).padStart(2,'0')+' of 24';
+ $('name').textContent=names[i];$('overlay').hidden=true;
+ const tiles=$('tiles');tiles.replaceChildren();
+ tiles.style.gridTemplateColumns=tiles.style.gridTemplateRows='repeat('+puzzle.n+',1fr)';
+ for(const tile of puzzle.mirrors){
+  const b=document.createElement('button');b.className='tile';
+  b.style.gridArea=(tile.y+1)+' / '+(tile.x+1);
+  b.onclick=()=>turn(tile.id);
+  b.onpointerenter=e=>{if(e.pointerType==='mouse')hover=tile.id};
+  b.onpointerleave=()=>{hover=-1};
+  b.onfocus=()=>{selection=tile.id};
+  tiles.append(b);tile.button=b
+ }
+ document.querySelector('main').inert=false;
+ update();resize()
+}
+function turn(id,rewind=false){
+ if(success||mode!=='game')return;
+ if(!rewind){moves++;historyMoves.push(id)}
+ mask^=1<<id;selection=id;tip=null;
+ rotations[id]=performance.now()-(reduced?200:0);ping(930,.54,.042);update()
+}
+function undo(){
+ if(!historyMoves.length||mode!=='game'||success)return;
+ moves--;turn(historyMoves.pop(),true)
+}
+function hint(){
+ if(success||mode!=='game')return;
+ let difference=nearest(mask)^mask;
+ tip=puzzle.mirrors.findIndex(t=>difference&(1<<t.id));
+ selection=tip;hinted=true;
+ puzzle.mirrors[tip].button.focus({preventScroll:true});ping(700,1.35);update()
+}
+function close(){
+ if(mode==='solved')return;
+ mode='game';$('overlay').hidden=true;document.querySelector('main').inert=false;
+ if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true})
+}
+function popup(type,badge,title,text,actions){
+ lastFocus=document.activeElement;mode=type;
+ $('overlay').hidden=false;$('badge').textContent=badge;
+ $('heading').textContent=title;$('summary').textContent=text;
+ const choices=$('choices');choices.className=type==='list'?'levels':'';choices.replaceChildren();
+ for(const [name,action,style='',label] of actions){
+  const b=document.createElement('button');b.className=style;b.textContent=name;b.onclick=action;
+  if(label)b.setAttribute('aria-label',label);choices.append(b)
+ }
+ $('close').hidden=type==='solved';
+ document.querySelector('main').inert=true;
+ (choices.querySelector('.active')||choices.firstChild).focus({preventScroll:true})
+}
+function choose(){
+ popup('list','Your collection','Puzzles',Object.keys(progress.best).length+' of 24 complete. A gold diamond marks a solved puzzle.',
+ names.map((name,i)=>[i+1,()=>openLevel(i),(i===level?'active ':'')+(progress.best[i]?'done':''),name+(progress.best[i]?', best '+progress.best[i]+' turns':'')]))
+}
+function pause(){
+ if(success)return;
+ if(mode!=='game'){close();return}
+ popup('pause','Workbench paused','How to play',
+ 'Tap a mirror to turn it. Match the colors or count the dots beside each light. A diamond splitter reflects the beam and also lets it through.\n\nArrow keys select a mirror. Space turns it. U undoes, H hints, R restarts and P pauses.',
+ [['Choose puzzle',choose,'next'],['Restart puzzle',()=>openLevel(level)]])
+}
+function cleared(){
+ const final=Object.keys(progress.best).length===layouts.length;
+ const next=names.map((_,i)=>(i+level+1)%names.length).find(i=>!progress.best[i]);
+ const personal=progress.best[level];
+ popup('solved',hinted?'Guided solve':moves===distance(nearest(0))?'Perfect path':'Puzzle complete',
+ final?'Collection complete':'Light restored',
+ (final?'All 24 puzzles are illuminated.\n':'')+names[level]+'  ·  '+moves+(moves===1?' turn':' turns')+'  ·  Best '+personal,
+ [final?['Explore puzzles',choose,'next']:['Next  ·  '+names[next],()=>openLevel(next),'next'],['Play again',()=>openLevel(level)]])
+}
+const center=n=>pad+side*(n+.5);
+function fillPath(path,color,width=0,ctx=c){
+ if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(path)}
+ else{ctx.fillStyle=color;ctx.fill(path)}
+}
+function rect(x,y,w,h,r,col,pen=0,ctx=c){
+ const p=new Path2D();p.roundRect(x,y,w,h,r);fillPath(p,col,pen,ctx)
+}
+function dot(x,y,r,col,pen=0,ctx=c){
+ const p=new Path2D();p.arc(x,y,r,0,TAU);fillPath(p,col,pen,ctx)
+}
+function stroke(x,y,u,v,col,w,ctx=c){
+ const p=new Path2D();p.moveTo(x,y);p.lineTo(u,v);fillPath(p,col,w,ctx)
+}
+function gradient(ctx,x,y,u,v,...colors){
+ const g=ctx.createLinearGradient(x,y,u,v);
+ colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s));return g
+}
+function glow(x,y,r,col){
+ const g=c.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');dot(x,y,r,g)
+}
+function resize(){
+ size=canvas.getBoundingClientRect().width;ratio=Math.min(3,Math.max(1.5,devicePixelRatio));
+ canvas.height=canvas.width=staticPlate.width=staticPlate.height=Math.round(size*ratio);
+ ratio=canvas.width/size;c.setTransform(ratio,0,0,ratio,0,0);
+ pad=.0335*size;side=(size-pad*2)/puzzle.n;
+ const g=staticPlate.getContext('2d');g.scale(ratio,ratio);
+ const frame=gradient(g,0,size*.24,size,size*.91,'#b6965f','#fee8ae','#926949','#4a342b','#b69359','#ffe3a0','#483431');
+ const slab=gradient(g,0,0,size*.6,size,'#123639','#092426','#0a292c','#071e24');
+ const square=(inset,col,pen=0)=>rect(inset,inset,size-2*inset,size-2*inset,size*.059-inset,col,pen,g);
+ square(1,frame);square(size*.009,'#30291d');square(size*.011,slab);square(size*.015,'#d0b77a95',.9);
+ square(pad*.86,'#abc9be36',1);
+ let seed=334;
+ for(let i=0;i<14400;i++){
+  seed=seed*16807%2147483647;
+  const x=pad+seed/2147483647*(size-2*pad);
+  seed=seed*16807%2147483647;
+  g.fillStyle=i%2?'#bee9d709':'#00000014';
+  g.fillRect(x,pad+seed/2147483647*(size-2*pad),1,1)
+ }
+ for(let y=0;y<puzzle.n;y++)for(let x=0;x<puzzle.n;x++){
+  const left=pad+x*side,top=pad+y*side;
+  const tint=gradient(g,left,top,left+side,top+side,'#d0fded09','#5f7d7311','#020c1306');
+  rect(left+1,top+1,side-2,side-2,side*.09,tint,0,g);
+  rect(left+1,top+1,side-2,side-2,side*.09,'#bbf4d61c',.85,g);
+  if(x&&y){
+   const w=side*.038;
+   stroke(left-w,top,left+w,top,'#dfd19c92',1,g);
+   stroke(left,top-w,left,top+w,'#dfd19c92',1,g)
+  }
+  dot(center(x),center(y),side*.018,'#8fcbb556',0,g)
+ }
+ for(const x of [pad*.84,size-pad*.84])for(const y of [pad*.84,size-pad*.84]){
+  dot(x,y,pad*.36,'#30281e',0,g);
+  dot(x,y,pad*.245,gradient(g,x-3,y-3,x+2,y+2,'#fff2c4','#977449','#d4ac73'),0,g);
+  stroke(x-1,y+1,x+1,y-1,'#584633',1,g)
+ }
+}
+function facet(col,...coords){
+ const p=new Path2D();p.moveTo(coords[0],coords[1]);
+ for(let i=2;i<coords.length;i+=2)p.lineTo(coords[i],coords[i+1]);
+ p.closePath();fillPath(p,col)
+}
+function mirror(t,now){
+ const active=tip===t.id;
+ c.save();c.translate(center(t.x),center(t.y));c.scale(side/100,side/100);
+ dot(0,3,42,'#020e14a3');dot(0,0,40,'#0a1d22');
+ dot(0,0,38,gradient(c,-30,-31,29,27,'#f5e9bd','#5b5841','#312419','#dbaf75'),1.7);
+ dot(0,0,33,gradient(c,-23,-22,23,20,'#215658','#0e302e','#05181c'));
+ for(let i=0;i<12;i++){
+  c.rotate(TAU/12);stroke(35.5,0,i%3?33:29.5,0,'#b89966',1.3)
+ }
+ if(hover===t.id&&!active)dot(0,0,42,'#fccf7dba',1.7);
+ if(active){
+  const radius=44+Math.sin(anim*4)*1.6;
+  dot(0,0,radius,'#ffdf84',3.4);glow(0,0,65,'#ffe08261')
+ }
+ const blend=rotations[t.id]!==undefined?Math.max(0,1-(now-rotations[t.id])/190):0;
+ const angle=(orientation(t,mask)?.25:-.25)*Math.PI;
+ c.rotate(angle*(1-2*blend**3));
+ const shade=gradient(c,-37,-8,35,9,'#618887','#beeae6','#377c83','#66a2a5','#284b58','#8bb2ac','#487281');
+ const face=gradient(c,-32,-12,32,10,'#85eeed','#eefcfa','#77cddc','#9df6fe','#4d9da8','#dbfff9','#6ab2ae');
+ rect(-40,-4,80,17,4,'#041018ac');rect(-39,-7,78,17,3,shade);
+ rect(-39,-10,78,16,3,face);
+ rect(-39,-10,78,16,3,'#e2fbffb3',1.7);
+ facet('#fff9',-29,-9,-16,-9,-26,4,-36,4);
+ facet('#fff7',2,-9,8,-9,-1,5,-7,5);
+ stroke(-32,-6,32,-6,'#f3fffdcc',2.2);
+ stroke(-32,5,32,5,'#13544a99',1.4);
+ for(const k of [-1,1]){
+  rect(k*37-4,-11,8,20,2.2,gradient(c,0,-12,0,10,'#f9d99c','#f8edc2','#b79352','#5c3c25','#f0c188'));
+  dot(k*37,0,2,'#654420')
+ }
+ if(t.split){
+  c.rotate(-angle*(1-2*blend**3));
+  facet(brass,-17,0,0,-17,17,0,0,17);
+  facet('#285862',-14,0,0,-14,14,0,0,14);
+  facet('#d8fdff',-12,0,0,-12,12,0,0,12);
+  facet('#82c4ce',-12,0,0,0,0,12);
+  facet('#53a9b9',0,0,12,0,0,12);
+  facet('#fff',0,-12,0,0,-12,0)
+ }
+ c.restore()
+}
+function terminal(tile){
+ c.save();c.translate(center(tile.x),center(tile.y));c.scale(side/100,side/100);
+ const col=colors[tile.color];
+ const rim=gradient(c,-24,-25,25,22,'#ebdda6','#8c6935','#3b4031','#dcbe76','#f6dc9c');
+ dot(0,3,31,'#0009');dot(0,0,30,rim);dot(0,0,27,'#011b21');
+ // One to three studs pair each source and ring without relying on color.
+ const count='abc'.indexOf(tile.color)+1;
+ c.save();
+ const outward=tile.x===0?2:tile.y===0?3:tile.x===puzzle.n-1?0:1;
+ c.rotate(outward*TAU/4);
+ for(let i=0;i<count;i++)dot(37,(i-(count-1)/2)*9,3.4,'#edd9a0');
+ c.restore();
+ if(tile.goal){
+  dot(0,0,22,col,4);
+  if(tile.lit){
+   glow(0,0,72,col+'90');dot(0,0,17,col);
+   stroke(-10,0,-3,7,'#051a1e',4);stroke(-3,7,10,-6,'#051a1e',4)
+  }else if(tile.wrong){
+   stroke(-7,-7,7,7,'#ffe9d1',3);stroke(-7,7,7,-7,'#ffe9d1',3)
+  }else{
+   dot(0,0,11,col+'70',1.5);dot(0,0,3,col)
+  }
+ }else{
+  glow(0,0,63,col+'72');c.rotate(tile.dir*TAU/4);
+  dot(0,0,23,col);dot(-3,-5,16,'#ffffff27');stroke(-11,-14,-4,-18,'#ffffffa4',2.4);
+  facet('#151b26',-7,-12,13,0,-7,12);
+  facet(col,28,-8,40,0,28,8)
+ }
+ c.restore()
+}
+function draw(now){
+ if(!reduced)anim=now/1000;
+ c.clearRect(0,0,size,size);
+ c.drawImage(staticPlate,0,0,size,size);
+ c.save();c.lineCap='butt';c.globalCompositeOperation='lighter';
+ for(const {x,y,d,key,short} of beams){
+  const u=center(x),v=center(y),length=side*(short?.49:1);
+  const a=dx[d]*length,b=dy[d]*length,col=colors[key];
+  for(const [w,alpha] of [[.32,'0c'],[.19,'18'],[.095,'31'],[.045,'b7']]){
+   stroke(u,v,u+a,v+b,col+alpha,side*w)
+  }
+  stroke(u,v,u+a,v+b,'#fff9dfd1',side*.016);
+  if(!reduced){
+   const f=(anim*1.15)%1;dot(u+a*f,v+b*f,side*.027,'#fff8cecc')
+  }
+ }
+ c.restore();
+ for(const t of puzzle.mirrors)mirror(t,now);
+ for(const t of puzzle.sources)terminal(t);
+ for(const t of puzzle.goals)terminal(t);
+ if(success&&now>=until&&mode==='game')cleared()
+}
+let animStamp=-100;
+function frame(now){if(mode==='game'&&now-animStamp>=26){animStamp=now;draw(now)}requestAnimationFrame(frame)}
+function select(dir){
+ const t=puzzle.mirrors[selection];
+ const value=o=>{
+  const x=o.x-t.x,y=o.y-t.y,along=x*dx[dir]+y*dy[dir],cross=x*dy[dir]-y*dx[dir];
+  return along>0?along+Math.abs(cross)*2:100+along+Math.abs(cross)*2
+ };
+ const chosen=puzzle.mirrors.filter(o=>o!==t).sort((a,b)=>value(a)-value(b))[0]||t;
+ chosen.button.focus({preventScroll:true})
+}
+$('sound').setAttribute('aria-pressed',progress.sound);
+$('sound').onclick=()=>{
+ progress.sound=!progress.sound;$('sound').setAttribute('aria-pressed',progress.sound);save();ping()
+};
+$('undo').onclick=undo;$('hint').onclick=hint;$('reset').onclick=()=>openLevel(level);
+$('list').onclick=()=>{if(!success)choose()};$('close').onclick=close;$('pause').onclick=pause;
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=e.key.toLowerCase();
+ if(k==='escape'||k==='p'){if(!e.repeat)pause();return}
+ if(mode!=='game'||success)return;
+ const dir=['arrowright','arrowdown','arrowleft','arrowup'].indexOf(k);
+ if(dir>=0){e.preventDefault();select(dir)}
+ else if(k==='h')hint();else if(k==='u'||k==='z')undo();
+ else if(k==='r')openLevel(level);
+ else if(k==='m')$('sound').click();
+ else if((k===' '||k==='enter')&&(document.activeElement.tagName!=='BUTTON'||document.activeElement.classList.contains('tile'))){
+  e.preventDefault();if(!e.repeat)turn(selection)
+ }
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='game'&&!success)pause()});
+window.addEventListener('resize',resize);
+openLevel(progress.index,true);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
